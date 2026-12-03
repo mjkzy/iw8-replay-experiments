@@ -51,6 +51,7 @@ struct IntDefault {
 };
 constexpr IntDefault kBootIntDefaults[] = {
     {"MKQQKMRORQ", "ui_serverFrameDuration", 16},
+    {"NNPNOKPTLS", "cl_transientCollision_MemoryBudgetGame", 0x20000000},
 };
 
 const IntDefault* FindBootIntDefault(const char* name) {

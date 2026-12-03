@@ -170,6 +170,11 @@ constexpr uint8_t kFsFOpenFileReadCurrentThreadPrologue[] = {
 constexpr size_t kFsFOpenFileReadCurrentThreadStolen =
     sizeof(kFsFOpenFileReadCurrentThreadPrologue);
 
+// TransientsCollisionMP mode setter: mov cs:s_transientsCollisionMP_TransientMode (0x5CC7534), ecx; retn.
+// Com_FastFile_FrameInternal (0x10B4E3B) and 0x17938F4 request mode 1 when the mode is 0.
+constexpr uintptr_t kSetCollisionTransientModeRVA = 0xD6B7D0;
+constexpr uint8_t kSetCollisionTransientModePrologue[] = {0x89, 0x0D, 0x5E, 0xBD, 0xF5, 0x04, 0xC3};
+
 // DB_LoadZone accepts a zone name. It is not a substitute for the System Link map path.
 constexpr uintptr_t kDbLoadZoneRVA = 0x12279C0;
 

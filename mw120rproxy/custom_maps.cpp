@@ -39,7 +39,7 @@ std::string ToUtf8(const std::wstring& text) {
 }
 
 bool IsMapId(const std::string& id) {
-    if (id.size() < 4 || id.size() > 15 || id.rfind("mp_", 0) != 0)
+    if (id.size() < 4 || id.size() > 15 || (id.rfind("mp_", 0) != 0 && id.rfind("cp_", 0) != 0))
         return false;
     return std::all_of(id.begin(), id.end(), [](unsigned char ch) {
         return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_';
@@ -374,12 +374,58 @@ bool HasStockShaderHeader(const std::filesystem::path& path) {
     return std::memcmp(header.data(), expected, sizeof(expected)) == 0;
 }
 
+bool IsTransientZone(const custommaps::Package& package, const std::string& zone) {
+    return std::binary_search(package.transientZones.begin(), package.transientZones.end(), zone);
+}
+
+bool IsPackageZone(const custommaps::Package& package, const std::string& zone) {
+    const auto names = ZoneNames(package.id);
+    return std::find(names.begin(), names.end(), zone) != names.end() ||
+           IsTransientZone(package, zone);
+}
+
 std::filesystem::path ZonePath(const custommaps::Package& package,
                                const std::string& zone,
                                const std::string& extension = ".ff") {
     if (!package.shaderSource.empty() && zone == "techsets_" + package.id)
         return g_gameRoot / "zone" / ("techsets_" + package.shaderSource + extension);
+    if (IsTransientZone(package, zone))
+        return std::filesystem::path(package.directory) / "transients" / (zone + extension);
     return std::filesystem::path(package.directory) / (zone + extension);
+}
+
+bool ReadTransientZones(custommaps::Package& package, const std::filesystem::path& directory) {
+    const auto folder = directory / "transients";
+    std::error_code error;
+    if (!std::filesystem::exists(folder, error))
+        return true;
+    if (!std::filesystem::is_directory(folder, error) ||
+        (GetFileAttributesW(folder.c_str()) & FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
+        package.error = "transients must be a plain directory";
+        return false;
+    }
+    std::vector<std::string> zones;
+    for (const auto& entry : std::filesystem::directory_iterator(folder, error)) {
+        const auto name = entry.path().filename().string();
+        if (error || !entry.is_regular_file(error) || entry.path().extension() != ".ff" ||
+            !entry.path().stem().string().ends_with("_tr") ||
+            (GetFileAttributesW(entry.path().c_str()) & FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
+            package.error = "transients may hold only <zone>_tr.ff files: " + name;
+            return false;
+        }
+        if (!HasReplayFastfileHeader(entry.path())) {
+            package.error = "transient zone has an invalid 1.20 header: " + name;
+            return false;
+        }
+        zones.push_back(entry.path().stem().string());
+    }
+    if (error) {
+        package.error = "transients cannot be read";
+        return false;
+    }
+    std::sort(zones.begin(), zones.end());
+    package.transientZones = std::move(zones);
+    return true;
 }
 
 bool ZoneFromRequest(const char* request, std::string& zoneOut) {
@@ -398,7 +444,7 @@ bool ZoneFromRequest(const char* request, std::string& zoneOut) {
 bool ValidateFastfileOnlyPackage(custommaps::Package& package,
                                  const std::filesystem::path& directory) {
     if (!IsMapId(package.id)) {
-        package.error = "package directory must use an mp_ map id of at most 15 characters";
+        package.error = "package directory must use an mp_ or cp_ map id of at most 15 characters";
         return false;
     }
     if ((GetFileAttributesW(directory.c_str()) & FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
@@ -414,17 +460,23 @@ bool ValidateFastfileOnlyPackage(custommaps::Package& package,
     bool hasMetadata = false;
     if (!ReadFastfileMetadata(package, directory, hasMetadata))
         return false;
+    if (!ReadTransientZones(package, directory))
+        return false;
 
     std::vector<std::string> expected;
     for (const auto& zone : ZoneNames(package.id))
         expected.push_back(zone + ".ff");
     if (hasMetadata)
         expected.emplace_back("map.json");
+    if (std::filesystem::is_regular_file(directory / "preview.rgba"))
+        expected.emplace_back("preview.rgba");
     std::sort(expected.begin(), expected.end());
 
     std::vector<std::string> actual;
     std::error_code error;
     for (const auto& entry : std::filesystem::directory_iterator(directory, error)) {
+        if (!error && !package.transientZones.empty() && entry.path().filename() == "transients")
+            continue;
         if (error || !entry.is_regular_file(error)) {
             package.error = "fastfile-only package contains an unreadable entry";
             return false;
@@ -437,7 +489,7 @@ bool ValidateFastfileOnlyPackage(custommaps::Package& package,
     }
     std::sort(actual.begin(), actual.end());
     if (actual != expected) {
-        package.error = "fastfile-only package must contain five map zones and optional map.json";
+        package.error = "fastfile-only package must contain five map zones, optional map.json, optional preview.rgba and optional transients";
         return false;
     }
 
@@ -475,7 +527,7 @@ void ValidatePackage(custommaps::Package& package, const std::filesystem::path& 
         return;
     }
     if (!RequiredString(text, "id", package.id) || !IsMapId(package.id)) {
-        package.error = "manifest id must use the mp_ map form";
+        package.error = "manifest id must use the mp_ or cp_ map form";
         return;
     }
     if (package.id != ToUtf8(directory.filename().wstring())) {
@@ -600,6 +652,8 @@ void ValidatePackage(custommaps::Package& package, const std::filesystem::path& 
             return;
         }
     }
+    if (!ReadTransientZones(package, directory))
+        return;
     package.valid = true;
 }
 
@@ -710,15 +764,10 @@ bool ActiveZonePath(const char* zoneName, std::wstring& pathOut) {
         std::find_if(g_packages.begin(), g_packages.end(), [](const Package& item) {
             return item.valid && item.id == g_selected;
         });
-    if (package == g_packages.end())
+    if (package == g_packages.end() || !IsPackageZone(*package, zoneName))
         return false;
-    for (const std::string& zone : ZoneNames(package->id)) {
-        if (zone == zoneName) {
-            pathOut = ZonePath(*package, zone).wstring();
-            return true;
-        }
-    }
-    return false;
+    pathOut = ZonePath(*package, zoneName).wstring();
+    return true;
 }
 
 bool ActiveShaderSource(const char* zoneName, std::string& sourceOut) {
@@ -751,13 +800,19 @@ bool ActiveZoneQPath(const char* request, char* qpathOut, size_t qpathOutSize) {
         });
     if (package == g_packages.end())
         return false;
-    const auto names = ZoneNames(package->id);
-    if (std::find(names.begin(), names.end(), zone) == names.end())
+    if (!IsPackageZone(*package, zone))
         return false;
 
     const auto relative = ZonePath(*package, zone).lexically_relative(g_gameRoot).generic_string();
     const int written = std::snprintf(qpathOut, qpathOutSize, "%s", relative.c_str());
     return written > 0 && static_cast<size_t>(written) < qpathOutSize;
+}
+
+bool SelectedHasTransients() {
+    std::lock_guard<std::mutex> lock(g_lock);
+    return std::any_of(g_packages.begin(), g_packages.end(), [](const Package& package) {
+        return package.valid && package.id == g_selected && !package.transientZones.empty();
+    });
 }
 
 bool IsKnownMap(const char* mapName) {
@@ -788,7 +843,11 @@ bool ResolveDiskRead(const char* request, std::string& pathOut) {
     if (package == g_packages.end())
         return false;
     const auto full = (source.is_absolute() ? source : g_gameRoot / source).lexically_normal();
-    for (const auto& zone : ZoneNames(package->id)) {
+    const auto names = ZoneNames(package->id);
+    std::vector<std::string> zones(names.begin(), names.end());
+    if (IsTransientZone(*package, source.stem().string()))
+        zones.push_back(source.stem().string());
+    for (const auto& zone : zones) {
         const auto extension = source.extension().string();
         const bool shader = !package->shaderSource.empty() && zone == "techsets_" + package->id;
         if (extension != ".ff" && !(shader && extension == ".xpak"))

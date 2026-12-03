@@ -51,8 +51,8 @@
   },
   {
     "name": "IsFrontEnd",
-    "rva": "0x10c6bd0",
-    "bytes": "833dd952420b050f9dc0c3"
+    "rva": "0x10c67a0",
+    "bytes": "0fb605c556420bc3"
   },
   {
     "name": "GetString",
@@ -378,5 +378,100 @@
     "name": "PhysicsClientBulletTrace",
     "rva": "0x10992D0",
     "bytes": "488bc4555356574154415541564157"
+  },
+  {
+    "name": "AgentSetupAgentCount",
+    "rva": "0x13359F0",
+    "bytes": "40534881ec30010000"
+  },
+  {
+    "name": "AgentSetupGameStateCall",
+    "rva": "0x1335A78",
+    "bytes": "e8"
+  },
+  {
+    "name": "LevelLoadScripts",
+    "rva": "0x126ECB0",
+    "bytes": "4053565741564157b8b0770000"
+  },
+  {
+    "name": "ScrBeginLoadScripts",
+    "rva": "0x1316DE0",
+    "bytes": "48895c24084889742418574883ec20"
+  },
+  {
+    "name": "ScrEndLoadScripts",
+    "rva": "0x1316FE0",
+    "bytes": "48895c2408574883ec20488bf9"
+  },
+  {
+    "name": "ScrLoadScript",
+    "rva": "0x1317400",
+    "bytes": "48895c2408574883ec40"
+  },
+  {
+    "name": "ProcessScriptFileCall",
+    "rva": "0x13222F0",
+    "bytes": "48895c24084889742410574883ec20"
+  },
+  {
+    "name": "ProcessScriptFile",
+    "rva": "0x1322350",
+    "bytes": "48895c241848897424205557415441564157"
+  },
+  {
+    "name": "ScrGetFunctionHandle",
+    "rva": "0x1317270",
+    "bytes": "48895c240848896c24104889742418574883ec30"
+  },
+  {
+    "name": "ScrExecThread",
+    "rva": "0x13238F0",
+    "bytes": "4883ec4833c0458bc8"
+  },
+  {
+    "name": "ScrFreeThread",
+    "rva": "0x13242E0",
+    "bytes": "48895c2408574883ec20488bf9"
+  },
+  {
+    "name": "GScrLoadLevel",
+    "rva": "0x12583E0",
+    "bytes": "40574883ec20488b3d438b9c0a"
+  },
+  {
+    "name": "ScriptContextServer",
+    "rva": "0x12E0E70",
+    "bytes": "488d05890c2b0cc3"
+  },
+  {
+    "name": "DBXAssetExists",
+    "rva": "0x11B2220",
+    "bytes": "48895c2408574883ec20488bfa8bd9"
+  },
+  {
+    "name": "DBGetRawBuffer",
+    "rva": "0x12C29A0",
+    "bytes": "48895c2408488974241048897c24185541564157"
+  },
+  {
+    "name": "DBAllocXZoneMemoryInternal",
+    "rva": "0x11A8C20",
+    "bytes": "48895c240848896c2410488974241848897c24204156"
+  },
+  {
+    "name": "GameModeMapAllowed",
+    "rva": "0x10C89D0",
+    "bytes": "40534883ec20"
+  },
+  {
+    "name": "PoolAlloc",
+    "rva": "0xF5E740",
+    "bytes": "4863c1488d0c40488d05"
+  },
+  {
+    "name": "PoolInit",
+    "rva": "0xF5F660",
+    "bytes": "40534883ec20"
   }
 ]

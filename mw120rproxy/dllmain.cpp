@@ -22,6 +22,7 @@
 #include "custom_physics.h"
 #include "custom_collision.h"
 #include "custom_omnvars.h"
+#include "custom_transients.h"
 #include "custom_map_ui.h"
 #include "custom_images.h"
 #include "custom_audio.h"
@@ -32,6 +33,11 @@
 #include "noclip.h"
 #include "load_prefetch.h"
 #include "exec_filter.h"
+#include "agent_limit.h"
+#include "custom_gsc.h"
+#include "asset_pools.h"
+#include "alwaysloaded_wait.h"
+#include "renderdoc_capture.h"
 
 namespace {
 HMODULE g_self = nullptr;
@@ -73,6 +79,14 @@ bool DoInstallHooks() {
         status = offlineauth::Install(g_base);
     if (status == hook::Status::Installed)
         status = execfilter::Install(g_base);
+    if (status == hook::Status::Installed)
+        status = alwaysloadedwait::Install(g_base);
+    if (status == hook::Status::Installed)
+        status = agentlimit::Install(g_base, g_config.maxAgents);
+    if (status == hook::Status::Installed)
+        status = customgsc::Install(g_base, g_config.customScriptsKb);
+    if (status == hook::Status::Installed)
+        status = assetpools::Install(g_base, g_config.assetPoolScale);
     if (status == hook::Status::Installed && g_config.engineDiagnostics)
         status = enginediag::Install(g_base);
     if (status == hook::Status::Installed && g_config.fastfileDiagnostics)
@@ -87,6 +101,8 @@ bool DoInstallHooks() {
         status = customcollision::Install(g_base);
     if (status == hook::Status::Installed && g_config.customMapLoader)
         status = customomnvars::Install(g_base);
+    if (status == hook::Status::Installed && g_config.customMapLoader)
+        status = customtransients::Install(g_base);
     if (status == hook::Status::Installed && g_config.customMapLoader)
         status = customladders::Install(g_base);
     if (status == hook::Status::Installed && g_config.customMapLoader)
@@ -171,6 +187,8 @@ DWORD WINAPI InitThread(LPVOID) {
     try {
         g_config = config::Load(g_self);
         log120r::Init(g_self, g_config.console);
+        if (renderdoccapture::Requested(g_config.renderdoc))
+            renderdoccapture::Load(g_config.renderdocPath);
         LOG_INFO(
             "Core",
             "mw120rproxy custom-map-authoring-v54-native-world-collision-test 2026-09-09; target 1.20.4.7623265-replay");

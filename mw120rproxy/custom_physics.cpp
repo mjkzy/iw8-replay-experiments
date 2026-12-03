@@ -23,10 +23,10 @@ bool EmptySelected(char** data, unsigned* size, const char* name, int type, uint
     size_t field = 0, countField = 0;
     if (type == 29 && caller == g_base + 0x1490C4F) {
         field = 0x150;
-        countField = 0x158;
+        countField = 0x148;
     } else if (type == 23 && caller == g_base + 0x1490AB0) {
         field = 0xC0;
-        countField = 0x0C;
+        countField = 0xB8;
     } else
         return false;
     const auto asset = reinterpret_cast<uintptr_t>(data) - field;

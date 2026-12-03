@@ -16,6 +16,8 @@ struct Package {
     std::string visibility;
     std::string worldFormat;
     std::wstring directory;
+    // Transient zones in <package>\transients, sorted by name.
+    std::vector<std::string> transientZones;
     std::string error;
     bool valid = false;
 };
@@ -39,4 +41,6 @@ bool ActiveZoneQPath(const char* request, char* qpathOut, size_t qpathOutSize);
 // Match only canonical stock zone request locations for the selected family.
 bool ResolveDiskRead(const char* request, std::string& pathOut);
 bool IsKnownMap(const char* mapName);
+// The selected package ships its transient zones, so every collision tile can load at once.
+bool SelectedHasTransients();
 }

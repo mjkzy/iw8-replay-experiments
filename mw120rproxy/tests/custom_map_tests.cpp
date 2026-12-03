@@ -152,6 +152,17 @@ void PackageTests() {
     custommaps::Refresh();
     Check(custommaps::Select(fastfilesId.c_str()),
           "name-only map metadata remains accepted after reload");
+    Text(packageRoot / fastfilesId / "preview.rgba", "preview");
+    custommaps::Refresh();
+    Check(custommaps::Select(fastfilesId.c_str()),
+          "fastfile-only package with optional preview is accepted");
+    Text(packageRoot / fastfilesId / "notes.txt", "extra");
+    custommaps::Refresh();
+    Check(!custommaps::Select(fastfilesId.c_str()),
+          "fastfile-only package with an unknown file is rejected");
+    fs::remove(packageRoot / fastfilesId / "notes.txt");
+    fs::remove(packageRoot / fastfilesId / "preview.rgba");
+    custommaps::Refresh();
     Check(custommaps::Select(id.c_str()), "manifest package can be reselected");
     std::string target;
     Check(custommaps::ResolveDiskRead(("zone/" + id + ".ff").c_str(), target),

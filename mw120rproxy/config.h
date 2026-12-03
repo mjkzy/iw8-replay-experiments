@@ -18,6 +18,11 @@ struct Settings {
     bool customMapFileRedirect = false; // replace an observed selected zone path
     bool loadPrefetch = true;           // record game-folder reads, read them ahead on the next run
     bool frontendScene = false;         // 3D menu scene and its mp_frontend zone
+    int maxAgents = 24;                 // agent count floor for spawnagent; 0 = native dvars only
+    int customScriptsKb = 256;          // script pool reserve for custom_scripts GSC; 0 = off
+    int assetPoolScale = 2;            // small XAsset pool multiplier (vfx, animpkg, weapon...); 1 = native
+    bool renderdoc = false;             // load renderdoc.dll at startup (also -renderdoc)
+    std::wstring renderdocPath;         // renderdoc.dll or its folder; empty = registry/Program Files
     std::string hookTrigger = "loadimage"; // "loadimage" (default) | "prologue"
 };
 
@@ -52,6 +57,14 @@ inline Settings Load(HMODULE self) {
     s.customMapFileRedirect = geti(OBFW(L"custom_map_file_redirect"), s.customMapFileRedirect) != 0;
     s.loadPrefetch = geti(OBFW(L"load_prefetch"), s.loadPrefetch) != 0;
     s.frontendScene = geti(OBFW(L"frontend_scene"), s.frontendScene) != 0;
+    s.maxAgents = geti(OBFW(L"max_agents"), s.maxAgents);
+    s.customScriptsKb = geti(OBFW(L"custom_scripts_reserve_kb"), s.customScriptsKb);
+    s.assetPoolScale = geti(OBFW(L"asset_pool_scale"), s.assetPoolScale);
+    s.renderdoc = geti(OBFW(L"renderdoc"), s.renderdoc) != 0;
+    wchar_t renderdocPath[MAX_PATH]{};
+    GetPrivateProfileStringW(OBFW(L"mw120rproxy"), OBFW(L"renderdoc_path"), L"", renderdocPath,
+                             _countof(renderdocPath), ini);
+    s.renderdocPath = renderdocPath;
     if (s.customMapFileRedirect)
         s.customMapFileMonitor = true;
 

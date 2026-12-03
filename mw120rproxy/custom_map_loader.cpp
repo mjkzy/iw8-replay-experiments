@@ -16,6 +16,18 @@ using InitInflator = uintptr_t (*)(uintptr_t, unsigned, uintptr_t, uintptr_t);
 std::atomic<ResetReader> g_reset{nullptr};
 InitInflator g_initInflator = nullptr;
 std::atomic<bool> g_ready{false};
+using MapAllowed = bool (*)(const char*);
+std::atomic<MapAllowed> g_mapAllowed{nullptr};
+// sub_10C89D0 accepts a cp_ map only in game mode 3. A selected package map loads in any mode.
+bool MapAllowedDetour(const char* mapName) {
+    if (g_mapAllowed.load(std::memory_order_acquire)(mapName))
+        return true;
+    try {
+        return custommaps::IsKnownMap(mapName);
+    } catch (...) {
+        return false;
+    }
+}
 uintptr_t __fastcall ResetSelectedReader(uintptr_t reader) {
     const DWORD saved = GetLastError();
     uintptr_t state = 0, descriptor = 0;
@@ -141,6 +153,10 @@ hook::Status Install(uintptr_t base) {
     status =
         hook::Install(reinterpret_cast<void*>(base + replay::ResetReader.rva), &ResetSelectedReader,
                       replay::ResetReader.bytes, replay::ResetReader.size, g_reset);
+    if (status == hook::Status::Installed)
+        status = hook::Install(reinterpret_cast<void*>(base + replay::GameModeMapAllowed.rva),
+                               &MapAllowedDetour, replay::GameModeMapAllowed.bytes,
+                               replay::GameModeMapAllowed.size, g_mapAllowed);
     if (!already && status == hook::Status::Installed) {
         g_ready.store(true, std::memory_order_release);
         LOG_INFO(

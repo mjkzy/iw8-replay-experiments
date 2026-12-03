@@ -2,7 +2,7 @@
 #include "game.h"
 #include "logger.h"
 #include "safemem.h"
-#include "../iw8-zonetool/src/common/json.hpp"
+#include "thirdparty/nlohmann/json.hpp"
 #include <algorithm>
 #include <array>
 #include <atomic>

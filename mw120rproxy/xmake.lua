@@ -65,18 +65,43 @@ target("mw120rproxy")
         "custom_audio.cpp",
         "custom_surfaces.cpp",
         "custom_omnvars.cpp",
+        "custom_transients.cpp",
         "custom_maps.cpp",
         "file_open_hook.cpp",
         "load_prefetch.cpp",
         "exec_filter.cpp",
+        "alwaysloaded_wait.cpp",
+        "agent_limit.cpp",
+        "asset_pools.cpp",
+        "custom_gsc.cpp",
         "dvar_patches.cpp",
         "imports.cpp",
         "inline_hook.cpp",
         "log.cpp",
         "proxy.cpp",
+        "renderdoc_capture.cpp",
         "trigger.cpp",
         "utils.cpp")
     add_files("thirdparty/minhook/src/*.c", "thirdparty/minhook/src/hde/hde64.c")
+    add_deps("xsk-gsc-iw8")
+    add_includedirs("thirdparty/gsc-tool/include")
+    add_cxflags("/Zc:__cplusplus", {tools = "cl"})
+
+-- gsc-tool (GPL-3.0), IW8 engine only. The runtime custom_scripts loader compiles with it.
+target("xsk-gsc-iw8")
+    set_kind("static")
+    set_default(false)
+    set_languages("cxx20")
+    set_targetdir(path.join(os.projectdir(), "xmake-out", "x64", CFG))
+    set_objectdir(path.join(os.projectdir(), ".xmake", "obj", CFG))
+    set_runtimes(MODE_DEBUG and "MTd" or "MT")
+    set_warnings("none")
+    add_includedirs("thirdparty/gsc-tool/include", {public = true})
+    add_cxflags("/Zc:__cplusplus", "/EHsc", "/bigobj", "/utf-8", {tools = "cl"})
+    add_files("thirdparty/gsc-tool/src/gsc/*.cpp",
+              "thirdparty/gsc-tool/src/gsc/common/*.cpp",
+              "thirdparty/gsc-tool/src/gsc/engine/iw8*.cpp",
+              "thirdparty/gsc-tool/src/utils/*.cpp")
 
 -- Local game-data fixtures are intentionally not distributed.
 target("custom-weapon-tests")
